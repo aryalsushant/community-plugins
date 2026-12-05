@@ -76,6 +76,16 @@ metadata:
     servicenow.com/entity-id: my-servicenow-entity-id # has to match the value defined in the incident ticket `u_backstage_entity_id` field
 ```
 
+### Default view
+
+The incidents table shows the newest incidents first (sorted by **Created**, descending)
+and only active incidents (New, In Progress and On Hold). Resolved, Closed and Cancelled
+incidents are hidden by default.
+
+To see them, select those states in the **State** filter, or click a column header to
+change the sort order. Your choices are stored in the URL (`state`, `order` and `orderBy`
+query parameters), so links to a filtered or sorted view keep working.
+
 For more information how to setup the plugin, please refer to the [General](../../docs/index.md) and [Configuration.md](../../docs/Configuration.md) documentation.
 
 ## Contributing

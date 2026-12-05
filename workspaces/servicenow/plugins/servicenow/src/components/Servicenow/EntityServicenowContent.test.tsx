@@ -31,6 +31,7 @@ import { of } from 'rxjs';
 
 import { serviceNowApiRef } from '../../api/ServiceNowBackendClient';
 import { mockRefinedIncidentData } from '../../__fixtures__/mockRefinedIncidentData';
+import { mockServicenowApi } from '../../__fixtures__/mockServicenowApi';
 
 import { EntityServicenowContent } from './EntityServicenowContent';
 
@@ -88,7 +89,10 @@ describe('ServicenowContent', () => {
     getIncidents: jest.fn(),
   };
 
-  const renderContent = () =>
+  const renderContent = ({
+    routeEntries,
+    entity = mockEntity,
+  }: { routeEntries?: string[]; entity?: typeof mockEntity } = {}) =>
     renderInTestApp(
       <TestApiProvider
         apis={[
@@ -100,11 +104,15 @@ describe('ServicenowContent', () => {
           [translationApiRef, mockTranslationApi as any],
         ]}
       >
-        <EntityProvider entity={mockEntity}>
+        <EntityProvider entity={entity}>
           <EntityServicenowContent />
         </EntityProvider>
       </TestApiProvider>,
+      { routeEntries },
     );
+
+  const lastQueryParams = (): URLSearchParams =>
+    mockServiceNowApi.getIncidents.mock.calls.at(-1)[0];
 
   beforeEach(() => {
     mockServiceNowApi.getIncidents.mockReset();
@@ -194,5 +202,91 @@ describe('ServicenowContent', () => {
     const input = screen.getByPlaceholderText('Search');
     await user.type(input, 'INC001');
     expect(input).toHaveValue('INC001');
+  });
+
+  it('requests active incidents, newest first, by default', async () => {
+    await renderContent();
+
+    await waitFor(() => {
+      expect(mockServiceNowApi.getIncidents).toHaveBeenCalled();
+    });
+
+    const params = lastQueryParams();
+    expect(params.get('order')).toBe('desc');
+    expect(params.get('orderBy')).toBe('sys_created_on');
+    expect(params.get('state')).toBe('IN1,2,3');
+  });
+
+  it('uses state, order and orderBy from the URL when set', async () => {
+    await renderContent({
+      routeEntries: ['/?state=6,7,8&order=asc&orderBy=number'],
+    });
+
+    await waitFor(() => {
+      expect(mockServiceNowApi.getIncidents).toHaveBeenCalled();
+    });
+
+    const params = lastQueryParams();
+    expect(params.get('order')).toBe('asc');
+    expect(params.get('orderBy')).toBe('number');
+    expect(params.get('state')).toBe('IN6,7,8');
+  });
+
+  it('shows the newest active incidents first with the mock API', async () => {
+    mockServiceNowApi.getIncidents.mockImplementation(
+      mockServicenowApi.getIncidents!,
+    );
+
+    await renderContent({
+      entity: {
+        ...mockEntity,
+        metadata: {
+          ...mockEntity.metadata,
+          annotations: {
+            [ServiceAnnotationFieldName]: 'website-for-my-nice-service',
+          },
+        },
+      },
+    });
+
+    expect(
+      await screen.findByText('ServiceNow tickets (5)'),
+    ).toBeInTheDocument();
+
+    const numbers = screen
+      .getAllByRole('rowheader')
+      .map(cell => cell.textContent);
+    expect(numbers).toEqual([
+      'INC0001001',
+      'INC0001002',
+      'INC0001003',
+      'INC0001009',
+      'INC0001010',
+    ]);
+  });
+
+  it('shows resolved incidents when the URL asks for them', async () => {
+    mockServiceNowApi.getIncidents.mockImplementation(
+      mockServicenowApi.getIncidents!,
+    );
+
+    await renderContent({
+      routeEntries: ['/?state=6'],
+      entity: {
+        ...mockEntity,
+        metadata: {
+          ...mockEntity.metadata,
+          annotations: {
+            [ServiceAnnotationFieldName]: 'website-for-my-nice-service',
+          },
+        },
+      },
+    });
+
+    expect(
+      await screen.findByText('ServiceNow tickets (3)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('INC0001004')).toBeInTheDocument();
+    expect(screen.queryByText('INC0001001')).not.toBeInTheDocument();
   });
 });

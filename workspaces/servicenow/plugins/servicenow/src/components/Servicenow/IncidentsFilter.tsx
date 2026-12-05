@@ -21,14 +21,18 @@ import { SelectItem } from '@backstage/core-components';
 import Box from '@mui/material/Box';
 
 import { IncidentEnumFilter } from '../shared-components/IncidentEnumFilter';
-import { useIncidentStateMap, usePriorityMap } from '../../utils/incidentUtils';
+import {
+  DEFAULT_INCIDENT_STATES,
+  useIncidentStateMap,
+  usePriorityMap,
+} from '../../utils/incidentUtils';
 import { useQueryArrayFilter } from '../../hooks/useQueryArrayFilter';
 import { useUpdateQueryParams } from '../../hooks/useQueryHelpers';
 import { useTranslation } from '../../hooks/useTranslation';
 
 export const IncidentsFilter = () => {
   const { t } = useTranslation();
-  const stateFilter = useQueryArrayFilter('state');
+  const stateFilter = useQueryArrayFilter('state', DEFAULT_INCIDENT_STATES);
   const priorityFilter = useQueryArrayFilter('priority');
   const updateQueryParams = useUpdateQueryParams();
   const incidentStateMap = useIncidentStateMap();

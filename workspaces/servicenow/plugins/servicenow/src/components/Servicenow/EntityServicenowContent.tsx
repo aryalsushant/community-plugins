@@ -52,6 +52,11 @@ import { serviceNowApiRef } from '../../api/ServiceNowBackendClient';
 import useUserEmail from '../../hooks/useUserEmail';
 import { useUpdateQueryParams } from '../../hooks/useQueryHelpers';
 import { useTranslation } from '../../hooks/useTranslation';
+import { DEFAULT_INCIDENT_STATES } from '../../utils/incidentUtils';
+
+// Newest incidents first unless the URL sets `order` / `orderBy`.
+const DEFAULT_ORDER: Order = SortingOrderEnum.Desc;
+const DEFAULT_ORDER_BY: IncidentTableField = IncidentTableFieldEnum.Created;
 
 export const EntityServicenowContent = () => {
   const { t } = useTranslation();
@@ -63,15 +68,15 @@ export const EntityServicenowContent = () => {
   const [input, setInput] = useState(search);
   const debouncedInput = useDebouncedValue(input, 300);
 
-  const [order, setOrder] = useQueryState<Order>('order', SortingOrderEnum.Asc);
+  const [order, setOrder] = useQueryState<Order>('order', DEFAULT_ORDER);
   const [orderBy, setOrderBy] = useQueryState<IncidentTableField>(
     'orderBy',
-    IncidentTableFieldEnum.Number,
+    DEFAULT_ORDER_BY,
   );
 
   const [rowsPerPage] = useQueryState<number>('limit', 5);
   const [offset, setOffset] = useQueryState<number>('offset', 0);
-  const [state] = useQueryArrayState('state', []);
+  const [state] = useQueryArrayState('state', DEFAULT_INCIDENT_STATES);
   const [priority] = useQueryArrayState('priority', []);
 
   const pageNumber = Math.floor(offset / rowsPerPage);

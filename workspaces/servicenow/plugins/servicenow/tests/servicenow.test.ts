@@ -85,8 +85,10 @@ test.describe('ServiceNow plugin', () => {
     const search = page.getByPlaceholder(translations.table.searchPlaceholder);
     const rows = page.getByRole('row').filter({ hasText: 'INC000' });
 
+    // Only active incidents are shown by default, so the resolved
+    // "Unable to print" incident is not found.
     await search.fill('unable');
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Clear Search' }).click();
     await expect(rows).toHaveCount(5);
@@ -101,22 +103,36 @@ test.describe('ServiceNow plugin', () => {
     const listbox = page.getByRole('listbox');
     await expect(listbox).toBeVisible();
 
+    // New, In Progress and On Hold are selected by default.
+    for (const name of [
+      translations.incidentState.new,
+      translations.incidentState.inProgress,
+      translations.incidentState.onHold,
+    ]) {
+      await expect(listbox.getByRole('option', { name })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    }
+
     await listbox
       .getByRole('option', { name: translations.incidentState.resolved })
       .click();
     await listbox.press('Escape');
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(5);
+    await expect(rows.filter({ hasText: 'INC0001004' })).toHaveCount(1);
 
     await priority.click();
     await listbox
       .getByRole('option', { name: translations.priority.low })
       .click();
     await listbox.press('Escape');
-    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
 
+    // Clearing the state filter goes back to the active states only.
     await state.hover();
     await state.locator('..').getByRole('button', { name: 'Clear' }).click();
-    await expect(rows).toHaveCount(2);
+    await expect(rows).toHaveCount(1);
 
     await priority.hover();
     await priority.locator('..').getByRole('button', { name: 'Clear' }).click();

@@ -67,6 +67,12 @@ export const INCIDENT_STATE_MAP: Record<number, StatusData> = {
 };
 
 /**
+ * Incident states shown when no `state` query parameter is set: every state
+ * except Resolved (6), Closed (7) and Cancelled (8).
+ */
+export const DEFAULT_INCIDENT_STATES: string[] = ['1', '2', '3'];
+
+/**
  * Hook to get translated priority map
  */
 export const usePriorityMap = (): Record<number, StatusData> => {

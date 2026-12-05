@@ -19,8 +19,19 @@ import { MemoryRouter } from 'react-router-dom';
 import { IncidentsFilter } from './IncidentsFilter';
 
 jest.mock('../shared-components/IncidentEnumFilter', () => ({
-  IncidentEnumFilter: ({ label }: { label: string }) => (
-    <div data-testid="incident-enum-filter">{label}</div>
+  IncidentEnumFilter: ({
+    label,
+    value,
+  }: {
+    label: string;
+    value: { value: string }[];
+  }) => (
+    <div data-testid="incident-enum-filter">
+      {label}
+      <span data-testid={`${label}-value`}>
+        {value.map(v => v.value).join(',')}
+      </span>
+    </div>
   ),
 }));
 
@@ -47,5 +58,26 @@ describe('IncidentsFilter', () => {
     );
     const box = container.querySelector('div');
     expect(box).toHaveStyle('flex-direction: column');
+  });
+
+  it('selects the active states by default', () => {
+    render(
+      <MemoryRouter>
+        <IncidentsFilter />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('State-value')).toHaveTextContent('1,2,3');
+    expect(screen.getByTestId('Priority-value')).toHaveTextContent('');
+  });
+
+  it('selects the states from the URL when set', () => {
+    render(
+      <MemoryRouter initialEntries={['/?state=6,7']}>
+        <IncidentsFilter />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('State-value')).toHaveTextContent('6,7');
   });
 });

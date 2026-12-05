@@ -19,8 +19,14 @@ import { useQueryState } from './useQueryState';
 import { INCIDENT_STATE_MAP, PRIORITY_MAP } from '../utils/incidentUtils';
 import { SelectItem } from '@backstage/core-components';
 
-export const useQueryArrayFilter = (filterName: 'state' | 'priority') => {
-  const [raw, setRaw] = useQueryState<string>(filterName, '');
+export const useQueryArrayFilter = (
+  filterName: 'state' | 'priority',
+  defaultValue: string[] = [],
+) => {
+  const [raw, setRaw] = useQueryState<string>(
+    filterName,
+    defaultValue.join(','),
+  );
   const [, setOffset] = useQueryState<number>('offset', 0);
 
   const map = filterName === 'state' ? INCIDENT_STATE_MAP : PRIORITY_MAP;
